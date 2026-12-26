@@ -1,0 +1,15 @@
+meta {
+  name: confirm email
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/auth/confirm-email?token={{confirmationToken}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("confirms the account", () => expect(res.status).to.equal(204));
+}

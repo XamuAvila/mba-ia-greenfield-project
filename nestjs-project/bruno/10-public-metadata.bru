@@ -1,0 +1,16 @@
+meta {
+  name: public metadata
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/videos/{{publicId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("is public once ready", () => expect(res.status).to.equal(200));
+  test("exposes the unique url", () => expect(res.body.url).to.include(bru.getVar("publicId")));
+}

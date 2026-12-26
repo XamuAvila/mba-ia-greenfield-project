@@ -1,0 +1,11 @@
+language js(typescript)
+
+// Controllers talk to services; persistence stays behind them (ADR-001).
+JsImport() as $import where {
+  $import <: r"(?s).*(?:InjectRepository|\bRepository\b|\bDataSource\b|\bEntityManager\b|\.repository[\x27\x22]).*",
+  register_diagnostic(
+    span = $import,
+    severity = "error",
+    message = "A controller must not import a repository: inject the service that owns it."
+  )
+}

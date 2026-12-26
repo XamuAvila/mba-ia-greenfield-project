@@ -34,10 +34,20 @@ docker compose exec nestjs-api npm run start:dev
 Services:
 - `nestjs-api` — NestJS API, port `3000`
 - `db` — PostgreSQL 17, port `5432`, database `streamtube`, user/password `streamtube`
+- `video-worker` — consumes the video queue (`npm run start:worker`); starts with the stack
+- `redis` — job queue, port `6379` inside the network only
+- `minio` — S3-compatible object storage, ports `9000` (API) and `9001` (console)
+- `mailpit` — development SMTP, ports `1025` and `8025` (web UI)
+
+`video-worker` does not reload on code changes: run `docker compose restart video-worker` after editing anything it uses. The e2e suite depends on it being up with the current code.
 
 All verification and teardown commands run on the **host machine**:
 
 ```bash
+# Every deterministic check, from nestjs-project/ (see docs/adrs/ADR-002-verificacoes-deterministicas.md).
+# It only orchestrates from the host; each tool runs inside the containers.
+npm run check
+
 # Verify NestJS is running (expect 200 + "Hello World!")
 curl http://localhost:3000
 
@@ -66,10 +76,10 @@ npm run start:prod                       # Run compiled build
 npm test                                 # Unit tests
 npm run test:watch                       # Unit tests in watch mode
 npm run test:cov                         # Coverage report
-npm run test:e2e                         # End-to-end tests (always with --runInBand)
+npm run test:e2e                         # End-to-end tests (one worker)
 
 npx tsc --noEmit                         # Type-check (required before declaring a task done)
-npm run lint                             # ESLint with auto-fix
+npm run lint                             # ESLint with auto-fix, then Biome + GritQL rules
 npm run format                           # Prettier formatting
 ```
 
@@ -84,11 +94,11 @@ curl http://localhost:3000
 
 ### Test execution
 
-Integration and e2e suites share a single test database. They **must** be run with `--runInBand`:
+Integration and e2e suites share a single test database, so both Jest configs set `maxWorkers: 1`:
 
 ```bash
-docker compose exec nestjs-api npm test -- --runInBand
-docker compose exec nestjs-api npm run test:e2e   # already configured
+docker compose exec nestjs-api npm test
+docker compose exec nestjs-api npm run test:e2e
 ```
 
 Parallel execution causes FK violations, deadlocks, and cross-suite contamination because suites truncate or seed shared tables concurrently.
@@ -151,6 +161,8 @@ NestJS with standard module structure. Source lives in `src/`, compiled output i
 
 ## Code Conventions
 
+- **Folder structure:** `docs/adrs/ADR-001-estrutura-de-pastas.md`
+- **Architecture rules (enforced by lint):** controllers do not import repositories, services do not import Express, the worker imports nothing HTTP, the API receives no file upload. Plugins in `lint/grit/`, config in `biome.jsonc`
 - **TypeScript:** `nodenext` module resolution, `ES2023` target, `strictNullChecks` on, `noImplicitAny` off
 - **Decorators:** `emitDecoratorMetadata` + `experimentalDecorators` enabled — required for NestJS DI
 - **Prettier:** single quotes, trailing commas everywhere

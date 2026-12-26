@@ -1,0 +1,18 @@
+meta {
+  name: thumbnail
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/videos/{{publicId}}/thumbnail
+  body: none
+  auth: none
+}
+
+tests {
+  test("serves a jpeg", () => {
+    expect(res.status).to.equal(200);
+    expect(res.headers["content-type"]).to.equal("image/jpeg");
+  });
+}

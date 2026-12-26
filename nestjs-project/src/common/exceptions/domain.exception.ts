@@ -48,3 +48,31 @@ export class TokenReuseDetectedException extends DomainException {
     );
   }
 }
+
+export class VideoNotFoundException extends DomainException {
+  constructor() {
+    super('VIDEO_NOT_FOUND', 404, 'Video not found');
+  }
+}
+
+export class ChannelNotFoundException extends DomainException {
+  constructor() {
+    super('CHANNEL_NOT_FOUND', 404, 'The user has no channel');
+  }
+}
+
+export class UploadNotPendingException extends DomainException {
+  constructor() {
+    super('UPLOAD_NOT_PENDING', 409, 'The video has no upload pending');
+  }
+}
+
+export class UploadIncompleteException extends DomainException {
+  constructor() {
+    super(
+      'UPLOAD_INCOMPLETE',
+      422,
+      'The stored parts do not add up to the declared size',
+    );
+  }
+}

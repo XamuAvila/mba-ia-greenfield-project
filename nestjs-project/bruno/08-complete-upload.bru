@@ -1,0 +1,22 @@
+meta {
+  name: complete upload
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/videos/{{publicId}}/upload/complete
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("moves to processing", () => {
+    expect(res.status).to.equal(200);
+    expect(res.body.status).to.equal("processing");
+  });
+}

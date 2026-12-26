@@ -1,0 +1,37 @@
+meta {
+  name: start upload
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/videos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "title": "Bruno sample",
+    "filename": "sample.mp4",
+    "content_type": "video/mp4",
+    "size_bytes": {{fixtureSize}}
+  }
+}
+
+script:post-response {
+  bru.setVar("publicId", res.body.public_id);
+  bru.setVar("partUrl", res.body.upload.parts[0].url);
+}
+
+tests {
+  test("creates a draft", () => {
+    expect(res.status).to.equal(201);
+    expect(res.body.status).to.equal("draft");
+  });
+  test("has one presigned part", () => expect(res.body.upload.parts).to.have.length(1));
+}

@@ -1,0 +1,20 @@
+meta {
+  name: read confirmation mail
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{mailpitUrl}}/api/v1/message/{{messageId}}
+  body: none
+  auth: none
+}
+
+script:post-response {
+  const match = res.body.HTML.match(/token=([A-Za-z0-9_-]+)/);
+  bru.setVar("confirmationToken", match && match[1]);
+}
+
+tests {
+  test("the mail carries a token", () => expect(bru.getVar("confirmationToken")).to.be.a("string"));
+}

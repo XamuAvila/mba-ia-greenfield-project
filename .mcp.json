@@ -7,6 +7,15 @@
         "@modelcontextprotocol/server-postgres",
         "postgresql://streamtube:streamtube@localhost/streamtube"
       ]
+    },
+    "bruno": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@usebruno/mcp@0.1.0",
+        "--collection",
+        "nestjs-project/bruno"
+      ]
     }
   }
 }

@@ -1,0 +1,11 @@
+language js(typescript)
+
+// The video worker is a process without HTTP (ADR-001).
+JsImport() as $import where {
+  $import <: r"(?s).*(?:from\s+[\x27\x22](?:express|@nestjs/platform-express|@nestjs/swagger|@nestjs/throttler|supertest|node:https?|https?)[\x27\x22]|\.controller[\x27\x22]|\.dto[\x27\x22]).*",
+  register_diagnostic(
+    span = $import,
+    severity = "error",
+    message = "The worker must not import anything HTTP."
+  )
+}

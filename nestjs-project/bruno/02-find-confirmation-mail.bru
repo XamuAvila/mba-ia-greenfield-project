@@ -1,0 +1,23 @@
+meta {
+  name: find confirmation mail
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{mailpitUrl}}/api/v1/search?query=to:{{email}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(500);
+}
+
+script:post-response {
+  bru.setVar("messageId", res.body.messages[0].ID);
+}
+
+tests {
+  test("the confirmation mail arrived", () => expect(res.body.messages.length).to.equal(1));
+}

@@ -1,0 +1,37 @@
+meta {
+  name: video status
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/videos/{{publicId}}/status
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:pre-request {
+  await bru.sleep(1000);
+}
+
+script:post-response {
+  const attempts = Number(bru.getVar("statusAttempts") || 0) + 1;
+  bru.setVar("statusAttempts", attempts);
+  if (res.body.status === "processing" && attempts < 60) {
+    bru.runner.setNextRequest("video status");
+  }
+}
+
+tests {
+  test("is processing or ready", () => expect(["processing", "ready"]).to.include(res.body.status));
+  if (res.body.status === "ready") {
+    test("has duration and metadata", () => {
+      expect(res.body.durationSeconds).to.be.above(2);
+      expect(res.body.metadata.width).to.equal(320);
+    });
+  }
+}

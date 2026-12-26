@@ -1,0 +1,23 @@
+meta {
+  name: upload part to storage
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{partUrl}}
+  body: file
+  auth: none
+}
+
+body:file {
+  file: @file(fixtures/sample.mp4) @contentType(video/mp4)
+}
+
+tests {
+  test("storage accepts the part", () => expect(res.status).to.equal(200));
+}
+
+settings {
+  encodeUrl: false
+}

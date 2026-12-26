@@ -45,7 +45,8 @@ All verification and teardown commands run on the **host machine**:
 
 ```bash
 # Every deterministic check, from nestjs-project/ (see docs/adrs/ADR-002-verificacoes-deterministicas.md).
-# It only orchestrates from the host; each tool runs inside the containers.
+# It only orchestrates from the host; each tool runs inside the containers
+# (the one exception to the strict rule under "Commands").
 npm run check
 
 # Verify NestJS is running (expect 200 + "Hello World!")
@@ -64,7 +65,7 @@ docker compose down
 
 ## Commands
 
-**Strict rule:** every `npm`, `npx`, `node`, `tsc`, and test command runs **inside the container**, never on the host. Running on the host causes env-var divergence (`DB_HOST` resolves to `localhost` instead of the Compose service), uses a different Node version, and produces results that do not reflect what runs in CI/prod.
+**Strict rule:** every `npm`, `npx`, `node`, `tsc`, and test command runs **inside the container**, never on the host. Running on the host causes env-var divergence (`DB_HOST` resolves to `localhost` instead of the Compose service), uses a different Node version, and produces results that do not reflect what runs in CI/prod. **Only exception:** `npm run check` is launched on the host, because it just starts `scripts/check.sh`, which needs the Docker CLI and runs every tool through `docker compose exec`.
 
 ### Container-only commands (always prefix with `docker compose exec nestjs-api`)
 

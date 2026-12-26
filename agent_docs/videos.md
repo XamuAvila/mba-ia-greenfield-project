@@ -23,9 +23,15 @@ An interrupted upload resumes with `GET /videos/{publicId}/upload`.
 
 ## Testing
 
-- `docker compose exec nestjs-api npm test` and `npm run test:e2e` use the real database, Redis, MinIO and worker.
+- `docker compose exec nestjs-api npm test` and `docker compose exec nestjs-api npm run test:e2e` use the real database, Redis and MinIO; the e2e suite also needs `video-worker` running.
 - The e2e client runs inside the network, so it sets `S3_PUBLIC_ENDPOINT` to the internal address.
-- Bruno collection in `nestjs-project/bruno/`, with the server running: from that folder, `npx -y @usebruno/cli@4.4.0 run --env local` on the host.
+- Bruno collection in `nestjs-project/bruno/`: it runs inside the `nestjs-api` container, so the server must sign storage URLs with the internal address. From `nestjs-project/`, start the server and, in another shell, run the collection:
+
+  ```bash
+  docker compose exec -e S3_PUBLIC_ENDPOINT=http://minio:9000 nestjs-api npm run start:dev
+  docker compose exec -w /home/node/app/bruno nestjs-api npx -y @usebruno/cli@4.4.0 run --env local --env-var mailpitUrl=http://mailpit:8025
+  ```
+
 - Worker logs: `docker compose logs video-worker`.
 
 ## Pitfalls

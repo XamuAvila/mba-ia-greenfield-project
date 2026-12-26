@@ -16,7 +16,9 @@
         "useImportType": "off",
         "noParameterProperties": "off",
         "noEnum": "off"
-      }
+      },
+      // Pagination and collision retries are sequential on purpose.
+      "performance": { "noAwaitInLoops": "off" }
     }
   },
   "overrides": [
@@ -25,7 +27,13 @@
       "javascript": {
         "globals": ["describe", "it", "expect", "beforeAll", "afterAll", "beforeEach", "afterEach", "jest"]
       },
-      "linter": { "rules": { "performance": { "useTopLevelRegex": "off" } } }
+      "linter": {
+        "rules": {
+          "performance": { "useTopLevelRegex": "off", "noAwaitInLoops": "off" },
+          "style": { "noNonNullAssertion": "off" },
+          "suspicious": { "noExplicitAny": "off" }
+        }
+      }
     },
     {
       "includes": [

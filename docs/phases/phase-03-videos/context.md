@@ -3,10 +3,11 @@ kind: phase
 name: phase-03-videos
 sources_mtime:
   docs/project-plan.md: "2026-12-26T15:03:43+00:00"
-  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-26T15:18:28+00:00"
+  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-26T15:19:51+00:00"
   docs/decisions/technical-decisions-phase-02-auth.md: "2026-12-26T15:07:29+00:00"
   docs/phases/phase-02-auth/context.md: "2026-12-26T15:07:29+00:00"
   .claude/skills/testing-guide-nestjs-project/SKILL.md: "2026-12-26T15:03:43+00:00"
+  docs/phases/phase-03-videos/library-refs.md: "2026-12-26T15:19:59+00:00"
 ---
 
 # phase-03-videos — Context
@@ -46,14 +47,15 @@ sources_mtime:
 
 | Ref | Source | Scope | Topic | Status | Decision | Libraries |
 |-----|--------|-------|-------|--------|----------|-----------|
-| phase-03-videos/TD-01 | phase | Backend | Job queue technology | pending | — | — |
-| phase-03-videos/TD-02 | phase | Backend | Upload strategy up to 10GB | pending | — | — |
-| phase-03-videos/TD-03 | phase | Backend | Object storage layout and access | pending | — | — |
-| phase-03-videos/TD-04 | phase | Backend | Video worker runtime | pending | — | — |
-| phase-03-videos/TD-05 | phase | Backend | Metadata and thumbnail extraction | pending | — | — |
-| phase-03-videos/TD-06 | phase | Backend | Unique video URL | pending | — | — |
-| phase-03-videos/TD-07 | phase | Backend | Streaming and download | pending | — | — |
-| phase-03-videos/TD-08 | phase | Backend | Status lifecycle and failure | pending | — | — |
+| phase-03-videos/TD-01 | phase | Backend | Job queue technology | decided | A (BullMQ + Redis) | @nestjs/bullmq@^11, bullmq@^5 |
+| phase-03-videos/TD-02 | phase | Backend | Upload strategy up to 10GB | decided | A (Presigned multipart) | @aws-sdk/client-s3@^3, @aws-sdk/s3-request-presigner@^3 |
+| phase-03-videos/TD-03 | phase | Backend | Object storage layout and access | decided | A (One private bucket) | — |
+| phase-03-videos/TD-04 | phase | Backend | Video worker runtime | decided | A (Second entrypoint, own service) | — |
+| phase-03-videos/TD-05 | phase | Backend | Metadata and thumbnail extraction | decided | A (FFmpeg CLI over presigned URL) | — |
+| phase-03-videos/TD-06 | phase | Backend | Unique video URL | decided | A (Random `public_id`) | — |
+| phase-03-videos/TD-07 | phase | Backend | Streaming and download | decided | A (302 to presigned URL) | — |
+| phase-03-videos/TD-08 | phase | Backend | Status lifecycle and failure | decided | A (draft/processing/ready/error) | — |
+| phase-03-videos/TD-09 | phase | Backend | Rate limiting on video routes | decided | A (@Throttle override) | — |
 
 _Source files:_
 
@@ -65,12 +67,12 @@ _Source files:_
 |-----------------------------------|------------|
 | Serviço de armazenamento de arquivos (vídeos e thumbnails) | phase-03-videos/TD-03 |
 | Serviço de processamento em segundo plano (filas) | phase-03-videos/TD-01, phase-03-videos/TD-04 |
-| Upload de vídeos com suporte a arquivos de até 10GB sem impacto na performance | phase-03-videos/TD-02 |
+| Upload de vídeos com suporte a arquivos de até 10GB sem impacto na performance | phase-03-videos/TD-02, phase-03-videos/TD-09 |
 | Pré-cadastro automático do vídeo como rascunho ao iniciar o upload | phase-03-videos/TD-08 |
 | Processamento automático do vídeo após upload (extração de duração e metadados) | phase-03-videos/TD-05, phase-03-videos/TD-08 |
 | Geração automática de thumbnail a partir de um frame do vídeo | phase-03-videos/TD-05 |
 | URL única por vídeo, sem conflito com outros vídeos | phase-03-videos/TD-06 |
-| Reprodução via streaming (sem necessidade de download completo) | phase-03-videos/TD-07 |
+| Reprodução via streaming (sem necessidade de download completo) | phase-03-videos/TD-07, phase-03-videos/TD-09 |
 | Download do vídeo pelo usuário | phase-03-videos/TD-07 |
 
 ## Decisions Detail
@@ -83,13 +85,13 @@ _Source files:_
 
 ### phase-03-videos/TD-02
 
-**Recommendation:** presigned multipart — the only option that reaches 10GB without the API touching the file.
+**Recommendation:** presigned multipart — the only option that reaches 10GB without the API touching the file. Limit 10 GiB, 64 MiB parts; declared size checked at start and stored size checked before completion.
 
 **Libraries:** `@aws-sdk/client-s3@^3`, `@aws-sdk/s3-request-presigner@^3`
 
 ### phase-03-videos/TD-03
 
-**Recommendation:** one private bucket with keys prefixed by video id; reads and writes through presigned URLs.
+**Recommendation:** one private bucket with keys prefixed by video id; reads and writes through presigned URLs signed for `S3_PUBLIC_ENDPOINT`, service traffic through `S3_ENDPOINT`. Image `pgsty/minio`, pinned.
 
 **Libraries:** —
 
@@ -119,7 +121,13 @@ _Source files:_
 
 ### phase-03-videos/TD-08
 
-**Recommendation:** `draft → processing → ready | error`, 3 attempts with exponential backoff.
+**Recommendation:** `draft → processing → ready | error`, 3 attempts with exponential backoff; public routes serve only `ready` videos, others answer 404.
+
+**Libraries:** —
+
+### phase-03-videos/TD-09
+
+**Recommendation:** `@Throttle` override (300 requests per minute) on `VideosController`.
 
 **Libraries:** —
 

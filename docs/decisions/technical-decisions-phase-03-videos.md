@@ -1,7 +1,7 @@
 ---
 scope_type: phase
 related_phases: [3]
-status: pending
+status: decided
 date: 2026-12-26
 scope_description: "Video upload, background processing and delivery: job queue, direct-to-storage upload of files up to 10GB, storage layout, video worker, metadata and thumbnail extraction, unique URL, streaming/download and the video status lifecycle."
 ---
@@ -44,7 +44,7 @@ Object storage is not an open decision: the project already targets S3-compatibl
 
 **Recommendation:** **Option A (BullMQ + Redis)** — covers retry, backoff, stall recovery and terminal failure with no hand-written machinery, using the NestJS-supported module.
 
-**Decision:** _[pending]_
+**Decision:** A (BullMQ + Redis)
 
 **Libraries:** `@nestjs/bullmq@^11`, `bullmq@^5`
 
@@ -77,9 +77,13 @@ Object storage is not an open decision: the project already targets S3-compatibl
 
 **Recommendation:** **Option A (presigned multipart)** — the only option that reaches 10GB without the API touching the file.
 
-**Decision:** _[pending]_
+**Decision:** A (Presigned multipart)
 
 **Libraries:** `@aws-sdk/client-s3@^3`, `@aws-sdk/s3-request-presigner@^3`
+
+**Revisions:**
+
+- 2026-12-26 (resolves AMB-1): the limit is 10 × 1024³ bytes (10 GiB). The API rejects a larger declared size when the upload starts and, before completing, sums the parts actually stored: a total different from the declared size is refused and nothing is assembled. Parts are 64 MiB.
 
 ---
 
@@ -105,9 +109,14 @@ Object storage is not an open decision: the project already targets S3-compatibl
 
 **Recommendation:** **Option A** — simplest layout that leaks nothing; publication and visibility rules belong to Phase 04.
 
-**Decision:** _[pending]_
+**Decision:** A (One private bucket, presigned access)
 
 **Libraries:** —
+
+**Revisions:**
+
+- 2026-12-26 (resolves ICC-2): the API and the worker talk to storage through `S3_ENDPOINT` (`http://minio:9000`, Compose service name). URLs handed to clients are signed for `S3_PUBLIC_ENDPOINT` (default `http://localhost:9000`, the address the client machine reaches), because SigV4 signs the host. `localhost` here is a client-facing address, never a container-to-container one.
+- 2026-12-26 (resolves DG-1): the storage service uses `pgsty/minio` at a pinned release; the `minio/minio` images can no longer be pulled.
 
 ---
 
@@ -138,7 +147,7 @@ Object storage is not an open decision: the project already targets S3-compatibl
 
 **Recommendation:** **Option A** — separate process and container without duplicating the domain code.
 
-**Decision:** _[pending]_
+**Decision:** A (Second entrypoint, own service)
 
 **Libraries:** —
 
@@ -171,7 +180,7 @@ Object storage is not an open decision: the project already targets S3-compatibl
 
 **Recommendation:** **Option A** — handles large files with no disk budget and no extra dependency.
 
-**Decision:** _[pending]_
+**Decision:** A (FFmpeg CLI over presigned URL)
 
 **Libraries:** — (FFmpeg installed in the image through `apt`)
 
@@ -202,7 +211,7 @@ Object storage is not an open decision: the project already targets S3-compatibl
 
 **Recommendation:** **Option A** — short and unguessable using only the standard library.
 
-**Decision:** _[pending]_
+**Decision:** A (Random base64url `public_id`)
 
 **Libraries:** —
 
@@ -233,7 +242,7 @@ Object storage is not an open decision: the project already targets S3-compatibl
 
 **Recommendation:** **Option A** — progressive playback with real `206` responses and zero video bytes in the API.
 
-**Decision:** _[pending]_
+**Decision:** A (302 to presigned URL)
 
 **Libraries:** —
 
@@ -260,7 +269,37 @@ Object storage is not an open decision: the project already targets S3-compatibl
 
 **Recommendation:** **Option A** — only states the system can really observe.
 
-**Decision:** _[pending]_
+**Decision:** A (`draft → processing → ready | error`)
+
+**Libraries:** —
+
+**Revisions:**
+
+- 2026-12-26 (resolves AMB-2): public routes (`/videos/{publicId}`, `/stream`, `/download`, `/thumbnail`) serve only `ready` videos, to anyone holding the URL (unlisted-like). Any other status answers `404` there, so nothing reveals a draft. The owner follows the status on an authenticated route. Visibility and publication stay in Phase 04.
+
+---
+
+## TD-09: Rate limiting on video routes
+
+**Scope:** Backend
+
+**Capability:** Transversal — covers: Upload de vídeos com suporte a arquivos de até 10GB sem impacto na performance; Reprodução via streaming (sem necessidade de download completo)
+
+**Context:** phase-02-auth/TD-08 registers a global throttler at 10 requests per minute per route, sized for authentication. Status polling and playback exceed it (ICC-1).
+
+**Options:**
+
+### Option A: `@Throttle` override on `VideosController` (300 requests per minute)
+- **Pros:** keeps a limit; auth routes are untouched.
+- **Cons:** one more number to tune.
+
+### Option B: `@SkipThrottle` on video routes
+- **Pros:** simplest.
+- **Cons:** video creation becomes unlimited.
+
+**Recommendation:** **Option A** — relaxes the limit only where polling is expected.
+
+**Decision:** A (`@Throttle` override on `VideosController`)
 
 **Libraries:** —
 
@@ -270,11 +309,12 @@ Object storage is not an open decision: the project already targets S3-compatibl
 
 | ID | Scope | Decision | Recommendation | Choice |
 |----|-------|----------|---------------|--------|
-| TD-01 | Backend | Job queue | BullMQ + Redis | _[pending]_ |
-| TD-02 | Backend | Upload strategy | Presigned multipart | _[pending]_ |
-| TD-03 | Backend | Storage layout | One private bucket | _[pending]_ |
-| TD-04 | Backend | Worker runtime | Second entrypoint, own service | _[pending]_ |
-| TD-05 | Backend | Metadata and thumbnail | FFmpeg CLI over presigned URL | _[pending]_ |
-| TD-06 | Backend | Unique URL | Random base64url `public_id` | _[pending]_ |
-| TD-07 | Backend | Streaming and download | 302 to presigned URL | _[pending]_ |
-| TD-08 | Backend | Status lifecycle | 4 states with queue retries | _[pending]_ |
+| TD-01 | Backend | Job queue | BullMQ + Redis | BullMQ + Redis |
+| TD-02 | Backend | Upload strategy | Presigned multipart | Presigned multipart |
+| TD-03 | Backend | Storage layout | One private bucket | One private bucket |
+| TD-04 | Backend | Worker runtime | Second entrypoint, own service | Second entrypoint, own service |
+| TD-05 | Backend | Metadata and thumbnail | FFmpeg CLI over presigned URL | FFmpeg CLI over presigned URL |
+| TD-06 | Backend | Unique URL | Random base64url `public_id` | Random base64url `public_id` |
+| TD-07 | Backend | Streaming and download | 302 to presigned URL | 302 to presigned URL |
+| TD-08 | Backend | Status lifecycle | 4 states with queue retries | 4 states with queue retries |
+| TD-09 | Backend | Rate limiting on video routes | `@Throttle` override | `@Throttle` override |

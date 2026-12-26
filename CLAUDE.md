@@ -10,20 +10,21 @@ More info in the project overview: [docs/project-plan.md](docs/project-plan.md)
 
 This is a monorepo with two main areas:
 
-- `nestjs-project/` — Backend API (NestJS 11, TypeScript, Express). Contains modules for users, channels, videos, comments, etc.
+- `nestjs-project/` — Backend API and video worker (NestJS 11, TypeScript, Express). Modules: auth, users, channels, videos, mail.
 - `docs/` — Project documentation, architecture diagrams, and planning.
-- `next-frontend/` (Next.js) — not yet initialized
+- `next-frontend/` — Web frontend (Next.js), with the screens of phases 01 and 02. It has no video UI yet.
+- `agent_docs/` — Task-specific notes for agents; `llms.txt` is the index.
 
 ## Architecture (C4 Container Diagram)
 
 See `docs/diagrams/software-arch.mermaid` for the full diagram. Key containers:
 
 - **Frontend** (Next.js) → calls API via REST, streams from Object Storage
-- **API** (Nest.js) → business rules, auth, reads/writes DB, uploads to storage, publishes jobs to queue, sends emails
+- **API** (Nest.js) → business rules, auth, reads/writes DB, signs storage URLs (video bytes never pass through it), publishes jobs to queue, sends emails
 - **Video Worker** (FFmpeg) → consumes jobs from queue, processes videos, updates DB and storage
 - **Database** (PostgreSQL) → users, channels, videos, comments, likes
 - **Object Storage** (S3/MinIO) → video files and thumbnails
-- **Message Queue** (TBD) → video processing job queue
+- **Message Queue** (Redis + BullMQ) → video processing job queue
 - **Email Service** (SMTP) → account confirmation and password recovery
 
 ## Docker Networking
@@ -36,6 +37,25 @@ Inside a container, `localhost` refers to the container itself, not the host mac
 - **Wrong:** `DB_HOST=localhost`
 
 This applies to all environment variables, configuration files, and code that references service hosts.
+
+## Videos
+
+Implemented in `nestjs-project/src/videos/`, `nestjs-project/src/storage/`, `nestjs-project/src/queue/` and `nestjs-project/src/worker/`. Decisions: [technical-decisions-phase-03-videos.md](docs/decisions/technical-decisions-phase-03-videos.md). How it works and how to test it: [agent_docs/videos.md](agent_docs/videos.md).
+
+| Endpoint | Access | Result |
+|----------|--------|--------|
+| `POST /videos` | owner | creates a `draft` and returns presigned part URLs (64 MiB parts, up to 10 GiB) |
+| `GET /videos/{publicId}/upload` | owner | stored parts and URLs for the missing ones |
+| `POST /videos/{publicId}/upload/complete` | owner | assembles the object, moves to `processing`, enqueues one job |
+| `GET /videos/{publicId}/status` | owner | status, failure reason, duration, metadata |
+| `GET /videos/{publicId}` | public | page data of a `ready` video |
+| `GET /videos/{publicId}/stream`, `/download`, `/thumbnail` | public | `302` to a presigned storage URL; storage answers `Range` with `206` |
+
+- Status cycle: `draft` → `processing` → `ready` or `error`. Videos that are not `ready` answer `404` on public routes, and another user gets `404` on owner routes.
+- `publicId` is 11 random URL-safe characters, unique in the database.
+- The `video-worker` service consumes the `video-processing` queue, reads the file from storage with `ffprobe`/`ffmpeg`, stores a JPEG thumbnail and records duration and metadata. A file that is not a video ends in `error` at once; other failures are retried 3 times with exponential backoff.
+- Storage keys: `videos/{videoId}/original` and `videos/{videoId}/thumbnail.jpg`, in one private bucket.
+- Two storage addresses: `S3_ENDPOINT` between containers, `S3_PUBLIC_ENDPOINT` in the URLs handed to clients.
 
 ## Working Principles
 

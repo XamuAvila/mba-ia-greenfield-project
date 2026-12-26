@@ -1,0 +1,11 @@
+language js(typescript)
+
+// Video bytes go straight to object storage, never through the API (TD-02).
+JsImport() as $import where {
+  $import <: r"(?s).*(?:FileInterceptor|FilesInterceptor|FileFieldsInterceptor|AnyFilesInterceptor|UploadedFile|[\x27\x22](?:multer|busboy)[\x27\x22]).*",
+  register_diagnostic(
+    span = $import,
+    severity = "error",
+    message = "The API must not receive file uploads: issue a presigned storage URL instead."
+  )
+}

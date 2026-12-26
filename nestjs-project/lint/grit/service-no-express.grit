@@ -1,0 +1,11 @@
+language js(typescript)
+
+// Services do not know the transport layer (ADR-001).
+JsImport() as $import where {
+  $import <: r"(?s).*from\s+[\x27\x22](?:express|@nestjs/platform-express)[\x27\x22].*",
+  register_diagnostic(
+    span = $import,
+    severity = "error",
+    message = "A service must not import express or @nestjs/platform-express."
+  )
+}

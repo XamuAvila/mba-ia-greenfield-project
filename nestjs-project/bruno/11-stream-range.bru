@@ -1,0 +1,22 @@
+meta {
+  name: stream range
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/videos/{{publicId}}/stream
+  body: none
+  auth: none
+}
+
+headers {
+  Range: bytes=0-1023
+}
+
+tests {
+  test("answers 206 Partial Content", () => expect(res.status).to.equal(206));
+  test("returns the requested range", () => {
+    expect(res.headers["content-range"]).to.equal(`bytes 0-1023/${bru.getEnvVar("fixtureSize")}`);
+  });
+}

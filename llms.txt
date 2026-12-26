@@ -1,0 +1,24 @@
+# StreamTube
+
+> Video sharing platform: NestJS API, video worker (FFmpeg), PostgreSQL, Redis, S3-compatible storage and a Next.js frontend.
+
+## Start here
+
+- [CLAUDE.md](CLAUDE.md): project rules, architecture and video endpoints
+- [nestjs-project/CLAUDE.md](nestjs-project/CLAUDE.md): backend commands, containers and conventions
+
+## Planning
+
+- [Project plan](docs/project-plan.md): phases and scope
+- [Technical decisions](docs/decisions): one document per scope, including [phase 03](docs/decisions/technical-decisions-phase-03-videos.md)
+- [Phase 03 plan](docs/phases/phase-03-videos/phase-03-videos.md): step implementations and technical specifications
+- [Phase 03 progress](docs/phases/phase-03-videos/progress.md)
+
+## Architecture decisions
+
+- [ADR-001, folder structure](docs/adrs/ADR-001-estrutura-de-pastas.md)
+- [ADR-002, deterministic checks](docs/adrs/ADR-002-verificacoes-deterministicas.md)
+
+## Task notes
+
+- [Videos](agent_docs/videos.md)

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import {
@@ -200,5 +201,71 @@ describe('Videos (e2e)', () => {
         .expect(409);
       expect(again.body.error).toBe('UPLOAD_NOT_PENDING');
     });
+  });
+
+  describe('processing by the video-worker service', () => {
+    const sample = readFileSync('bruno/fixtures/sample.mp4');
+
+    async function uploadAndComplete(bytes: Buffer): Promise<string> {
+      const { public_id, upload } = await startUpload(bytes.length);
+      await fetch(upload.parts[0].url, {
+        method: 'PUT',
+        body: new Uint8Array(bytes),
+      });
+      await http()
+        .post(`/videos/${public_id}/upload/complete`)
+        .set('Authorization', owner)
+        .expect(200);
+      return public_id;
+    }
+
+    async function waitUntilProcessed(publicId: string) {
+      for (let attempt = 0; attempt < 120; attempt += 1) {
+        throttler.storage.clear();
+        const res = await http()
+          .get(`/videos/${publicId}/status`)
+          .set('Authorization', owner)
+          .expect(200);
+        if (res.body.status !== 'processing') {
+          return res.body;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      throw new Error(
+        'The video is still processing: is the video-worker service up?',
+      );
+    }
+
+    it('should reach ready with duration, metadata and thumbnail', async () => {
+      const publicId = await uploadAndComplete(sample);
+
+      const video = await waitUntilProcessed(publicId);
+
+      expect(video.status).toBe('ready');
+      expect(video.failure_reason).toBeNull();
+      expect(video.duration_seconds).toBeCloseTo(3, 0);
+      expect(video.metadata).toEqual(
+        expect.objectContaining({
+          width: 320,
+          height: 240,
+          video_codec: 'h264',
+          audio_codec: 'aac',
+        }),
+      );
+      const [row] = await dataSource.query(
+        'SELECT thumbnail_key FROM videos WHERE public_id = $1',
+        [publicId],
+      );
+      expect(row.thumbnail_key).toMatch(/thumbnail\.jpg$/);
+    }, 60_000);
+
+    it('should end in error for a file that is not a video', async () => {
+      const publicId = await uploadAndComplete(Buffer.from('not a video'));
+
+      const video = await waitUntilProcessed(publicId);
+
+      expect(video.status).toBe('error');
+      expect(video.failure_reason).toBe('The file is not a readable video');
+    }, 60_000);
   });
 });

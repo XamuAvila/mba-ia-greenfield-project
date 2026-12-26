@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in progress
-**SIs:** 5/8 completed
+**SIs:** 6/8 completed
 
 ### SI-03.1 — Architecture lint
 - **Status:** completed
@@ -27,3 +27,8 @@
 - **Status:** completed
 - **Tests:** unit + integration 21/21 (public-id, service, module, storage on MinIO, entity); e2e 8/8; full 167/167 and 60/60 (seen failing first)
 - **Observations:** the e2e suites ran in parallel despite the project docs saying otherwise; with a second suite touching the database, auth e2e failed. `maxWorkers: 1` added to both Jest configs. JSON fields follow the snake_case of `auth/` (the plan first had camelCase).
+
+### SI-03.6 — Video worker
+- **Status:** completed
+- **Tests:** unit + integration 12/12 (processor, media service on real FFmpeg/MinIO); e2e 10/10 with the `video-worker` container consuming (seen failing first: videos stayed `processing`); full 179/179 and 62/62
+- **Observations:** FFmpeg reads the presigned URL, so no temporary 10GB file. `file:` protocol and playlist demuxers are blocked for uploaded input, and error messages drop the signed URL.

@@ -268,4 +268,107 @@ describe('Videos (e2e)', () => {
       expect(video.failure_reason).toBe('The file is not a readable video');
     }, 60_000);
   });
+
+  describe('public delivery', () => {
+    const sample = readFileSync('bruno/fixtures/sample.mp4');
+    const routes = ['', '/stream', '/download', '/thumbnail'];
+    let publicId: string;
+
+    beforeAll(async () => {
+      throttler.storage.clear();
+      const started = await startUpload(sample.length, 'holiday.mp4');
+      publicId = started.public_id;
+      await fetch(started.upload.parts[0].url, {
+        method: 'PUT',
+        body: new Uint8Array(sample),
+      });
+      await http()
+        .post(`/videos/${publicId}/upload/complete`)
+        .set('Authorization', owner)
+        .expect(200);
+      for (let attempt = 0; attempt < 120; attempt += 1) {
+        const [row] = await dataSource.query(
+          'SELECT status FROM videos WHERE public_id = $1',
+          [publicId],
+        );
+        if (row.status === 'ready') {
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      throw new Error('The video did not become ready');
+    }, 60_000);
+
+    it('should describe a ready video to anyone', async () => {
+      const res = await http().get(`/videos/${publicId}`).expect(200);
+
+      expect(res.body).toEqual(
+        expect.objectContaining({
+          public_id: publicId,
+          title: 'holiday.mp4',
+          channel: { nickname: 'owner', name: 'owner' },
+          url: expect.stringContaining(`/videos/${publicId}`),
+          stream_url: expect.stringContaining(`/videos/${publicId}/stream`),
+          download_url: expect.stringContaining(`/videos/${publicId}/download`),
+          thumbnail_url: expect.stringContaining(
+            `/videos/${publicId}/thumbnail`,
+          ),
+        }),
+      );
+      expect(res.body).not.toHaveProperty('storage_key');
+    });
+
+    it('should stream by redirecting to storage, which serves ranges', async () => {
+      const res = await http().get(`/videos/${publicId}/stream`).expect(302);
+
+      const range = await fetch(res.headers.location, {
+        headers: { Range: 'bytes=100-199' },
+      });
+
+      expect(range.status).toBe(206);
+      expect(range.headers.get('content-range')).toBe(
+        `bytes 100-199/${sample.length}`,
+      );
+      expect(range.headers.get('content-type')).toBe('video/mp4');
+      expect(Buffer.from(await range.arrayBuffer())).toEqual(
+        sample.subarray(100, 200),
+      );
+    });
+
+    it('should download the original file as an attachment', async () => {
+      const res = await http().get(`/videos/${publicId}/download`).expect(302);
+
+      const file = await fetch(res.headers.location);
+
+      expect(file.headers.get('content-disposition')).toBe(
+        "attachment; filename*=UTF-8''holiday.mp4",
+      );
+      expect(Buffer.from(await file.arrayBuffer())).toEqual(sample);
+    });
+
+    it('should serve the generated thumbnail', async () => {
+      const res = await http().get(`/videos/${publicId}/thumbnail`).expect(302);
+
+      const image = await fetch(res.headers.location);
+
+      expect(image.headers.get('content-type')).toBe('image/jpeg');
+    });
+
+    it('should answer 404 on every public route of a draft', async () => {
+      const { public_id } = await startUpload(10);
+
+      for (const route of routes) {
+        const res = await http()
+          .get(`/videos/${public_id}${route}`)
+          .expect(404);
+        expect(res.body.error).toBe('VIDEO_NOT_FOUND');
+      }
+    });
+
+    it('should answer 404 for an unknown id', async () => {
+      for (const route of routes) {
+        await http().get(`/videos/nope1234567${route}`).expect(404);
+      }
+    });
+  });
 });

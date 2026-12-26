@@ -43,6 +43,9 @@
 - **Tests:** `npm run check` green from a fresh clone with new volumes: 179/179 unit + integration, 68/68 e2e, Bruno 13/13 requests and 18/18 tests, tsc 0, lint 0, repository rules OK. The repository rules were seen failing on a stray Markdown file and on a cited path that does not exist.
 - **Observations:** manual check with a 1.2 GB video uploaded from outside the Compose network: the API kept answering during the upload and received only a few KB; the video reached `ready` with duration and thumbnail; a `Range` request answered `206` with the same bytes as the source file.
 
+### Fix after the last SI — reason of a stalled job
+- A job failed by BullMQ for stalling also arrives as `UnrecoverableError` and was reported as an unreadable file. Covered by a unit test seen failing first; full `npm run check`: 180/180, 68/68.
+
 ## Known limits
 
 - No cleanup of drafts whose upload is never completed, and no endpoint to abort an upload.

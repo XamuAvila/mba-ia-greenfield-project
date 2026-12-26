@@ -7,7 +7,11 @@ import { StorageService } from '../storage/storage.service';
 import { Video, VideoStatus } from '../videos/entities/video.entity';
 import { VIDEO_QUEUE } from '../videos/videos.constants';
 import type { ProcessVideoJob } from '../videos/videos.types';
-import { MediaService, UnreadableVideoError } from './media.service';
+import {
+  MediaService,
+  UNREADABLE_VIDEO_MESSAGE,
+  UnreadableVideoError,
+} from './media.service';
 
 /** The thumbnail frame is taken at this fraction of the duration. */
 const THUMBNAIL_POSITION = 0.1;
@@ -61,8 +65,11 @@ export class VideoProcessor extends WorkerHost {
   @OnWorkerEvent('failed')
   async onFailed(job: Job<ProcessVideoJob>, error: Error): Promise<void> {
     this.logger.error(`Video ${job.data.videoId}: ${error.message}`);
-    const unreadable = error.name === 'UnrecoverableError';
-    if (!unreadable && job.attemptsMade < (job.opts.attempts ?? 1)) {
+    // BullMQ also fails a stalled job (dead worker) as unrecoverable.
+    const terminal =
+      error.name === 'UnrecoverableError' ||
+      job.attemptsMade >= (job.opts.attempts ?? 1);
+    if (!terminal) {
       return;
     }
     try {
@@ -70,9 +77,10 @@ export class VideoProcessor extends WorkerHost {
         { id: job.data.videoId, status: VideoStatus.PROCESSING },
         {
           status: VideoStatus.ERROR,
-          failure_reason: unreadable
-            ? 'The file is not a readable video'
-            : 'Processing failed after several attempts',
+          failure_reason:
+            error.message === UNREADABLE_VIDEO_MESSAGE
+              ? UNREADABLE_VIDEO_MESSAGE
+              : 'Processing failed after several attempts',
         },
       );
     } catch (updateError) {

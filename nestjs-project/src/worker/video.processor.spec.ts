@@ -101,4 +101,19 @@ describe('VideoProcessor', () => {
       );
     },
   );
+
+  it('should not call a stalled job an unreadable file', async () => {
+    await processor.onFailed(
+      job(1),
+      new UnrecoverableError('job stalled more than allowable limit'),
+    );
+
+    expect(videos.update).toHaveBeenCalledWith(
+      { id: 'video-id', status: VideoStatus.PROCESSING },
+      {
+        status: VideoStatus.ERROR,
+        failure_reason: 'Processing failed after several attempts',
+      },
+    );
+  });
 });

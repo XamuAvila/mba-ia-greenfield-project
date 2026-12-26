@@ -21,9 +21,11 @@ const INVALID_INPUT =
 const TIMEOUT_MS = 10 * 60 * 1000;
 const MAX_OUTPUT_BYTES = 10 * 1024 * 1024;
 
+export const UNREADABLE_VIDEO_MESSAGE = 'The file is not a readable video';
+
 export class UnreadableVideoError extends Error {
   constructor() {
-    super('The file is not a readable video');
+    super(UNREADABLE_VIDEO_MESSAGE);
     this.name = 'UnreadableVideoError';
   }
 }

@@ -118,6 +118,7 @@ Order: checks first (SI-03.1, SI-03.2), then the feature. For each feature SI it
 - Domain exceptions `VideoNotFoundException`, `UploadNotPendingException`, `UploadIncompleteException`, `ChannelNotFoundException`
 - `ChannelsService.findByUserId`
 - `@Throttle` override on the controller (TD-09)
+- One Jest worker in both configs: suites share the database
 
 **Tests:**
 
@@ -125,7 +126,7 @@ Order: checks first (SI-03.1, SI-03.2), then the feature. For each feature SI it
 |------|-------|----------|
 | `src/videos/public-id.util.spec.ts` | Unit | 11 url-safe characters, no repetition in a large sample |
 | `src/videos/videos.service.spec.ts` | Unit | size check, ownership, double completion, queue failure returns to draft, id collision retry |
-| `src/videos/videos.module.spec.ts` | Unit | module wiring |
+| `src/videos/videos.module.integration-spec.ts` | Integration | module wiring against Compose |
 | `src/storage/storage.service.integration-spec.ts` | Integration | multipart round trip and `Range` on MinIO |
 | `test/videos.e2e-spec.ts` | E2E | draft creation, validation, auth, ownership, resume, incomplete upload |
 
@@ -227,7 +228,7 @@ Order: checks first (SI-03.1, SI-03.2), then the feature. For each feature SI it
 | `upload_id` | varchar(255) | nullable, multipart upload id |
 | `thumbnail_key` | varchar(255) | nullable, `videos/{id}/thumbnail.jpg` |
 | `duration_seconds` | double precision | nullable |
-| `metadata` | jsonb | nullable: `width`, `height`, `videoCodec`, `audioCodec`, `container`, `bitRate` |
+| `metadata` | jsonb | nullable: `width`, `height`, `video_codec`, `audio_codec`, `container`, `bit_rate` |
 | `failure_reason` | varchar(255) | nullable |
 | `created_at`, `updated_at` | timestamp | generated |
 
@@ -242,34 +243,34 @@ Errors use the envelope `{ statusCode, error, message }`. `publicId` is the only
 #### POST /videos (SI-03.5)
 
 - Auth: Bearer
-- Body: `filename` (1–255), `contentType` (`video/*`), `sizeBytes` (integer, 1–10737418240), `title?` (1–255, defaults to the file name)
-- `201`: `{ publicId, status: "draft", url, upload: { partSize, expiresIn, parts: [{ partNumber, url }] } }`
+- Body: `filename` (1–255), `content_type` (`video/*`), `size_bytes` (integer, 1–10737418240), `title?` (1–255, defaults to the file name)
+- `201`: `{ public_id, status: "draft", url, upload: { part_size, expires_in, parts: [{ part_number, url }] } }`
 - Errors: `400 VALIDATION_ERROR`, `401`, `404 CHANNEL_NOT_FOUND`
 
-The client sends each part with `PUT` to its URL; `partSize` is 67108864 bytes, the last part is smaller.
+The client sends each part with `PUT` to its URL; `part_size` is 67108864 bytes, the last part is smaller.
 
 #### GET /videos/{publicId}/upload (SI-03.5)
 
 - Auth: Bearer, owner
-- `200`: `{ partSize, expiresIn, uploadedParts: [{ partNumber, size }], parts: [{ partNumber, url }] }` — `parts` lists only what is missing
+- `200`: `{ part_size, expires_in, uploaded_parts: [{ part_number, size }], parts: [{ part_number, url }] }` — `parts` lists only what is missing
 - Errors: `401`, `404 VIDEO_NOT_FOUND`, `409 UPLOAD_NOT_PENDING`
 
 #### POST /videos/{publicId}/upload/complete (SI-03.5)
 
 - Auth: Bearer, owner. No body: part ETags are read from storage.
-- `200`: `{ publicId, status: "processing" }`
+- `200`: `{ public_id, status: "processing" }`
 - Errors: `401`, `404 VIDEO_NOT_FOUND`, `409 UPLOAD_NOT_PENDING`, `422 UPLOAD_INCOMPLETE`
 
 #### GET /videos/{publicId}/status (SI-03.5)
 
 - Auth: Bearer, owner
-- `200`: `{ publicId, title, status, failureReason, durationSeconds, metadata, createdAt }`
+- `200`: `{ public_id, title, status, failure_reason, duration_seconds, metadata, created_at }`
 - Errors: `401`, `404 VIDEO_NOT_FOUND`
 
 #### GET /videos/{publicId} (SI-03.7)
 
 - Public, `ready` only
-- `200`: `{ publicId, title, durationSeconds, metadata, createdAt, channel: { nickname, name }, url, streamUrl, downloadUrl, thumbnailUrl }`
+- `200`: `{ public_id, title, duration_seconds, metadata, created_at, channel: { nickname, name }, url, stream_url, download_url, thumbnail_url }`
 - Errors: `404 VIDEO_NOT_FOUND`
 
 #### GET /videos/{publicId}/stream, /download, /thumbnail (SI-03.7)

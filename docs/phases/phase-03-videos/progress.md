@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in progress
-**SIs:** 4/8 completed
+**SIs:** 5/8 completed
 
 ### SI-03.1 — Architecture lint
 - **Status:** completed
@@ -22,3 +22,8 @@
 - **Status:** completed
 - **Tests:** 5/5 video.entity.integration-spec.ts (seen failing first); full suite 151/151, e2e 52/52
 - **Observations:** the inverse relation on `Channel` required `Video` in the entity lists of earlier specs. Without `VideosModule` registering the entity the app exits at boot (`openapi-export` spec caught it).
+
+### SI-03.5 — Storage module and upload lifecycle
+- **Status:** completed
+- **Tests:** unit + integration 21/21 (public-id, service, module, storage on MinIO, entity); e2e 8/8; full 167/167 and 60/60 (seen failing first)
+- **Observations:** the e2e suites ran in parallel despite the project docs saying otherwise; with a second suite touching the database, auth e2e failed. `maxWorkers: 1` added to both Jest configs. JSON fields follow the snake_case of `auth/` (the plan first had camelCase).

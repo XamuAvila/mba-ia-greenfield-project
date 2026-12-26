@@ -21,10 +21,10 @@ export enum VideoStatus {
 export interface VideoMetadata {
   width: number;
   height: number;
-  videoCodec: string;
-  audioCodec: string | null;
+  video_codec: string;
+  audio_codec: string | null;
   container: string;
-  bitRate: number | null;
+  bit_rate: number | null;
 }
 
 // pg returns bigint as a string; the sizes here stay far below 2^53.

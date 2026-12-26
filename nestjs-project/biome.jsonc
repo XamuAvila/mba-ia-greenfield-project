@@ -1,0 +1,54 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": ["ultracite/biome/core"],
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "javascript": { "parser": { "unsafeParameterDecoratorsEnabled": true } },
+  "plugins": [
+    { "path": "./lint/grit/controller-no-repository.grit", "includes": ["**/*.controller.ts"] },
+    { "path": "./lint/grit/worker-no-http.grit", "includes": ["**/src/worker/**/*.ts"] },
+    { "path": "./lint/grit/service-no-express.grit", "includes": ["**/*.service.ts"] },
+    { "path": "./lint/grit/no-api-file-upload.grit", "includes": ["**/src/**/*.ts"] }
+  ],
+  "linter": {
+    "rules": {
+      "style": {
+        "useImportType": "off",
+        "noParameterProperties": "off",
+        "noEnum": "off"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "src/auth/**",
+        "src/channels/**",
+        "src/common/**",
+        "src/config/*.ts",
+        "src/database/**",
+        "src/mail/**",
+        "src/swagger/**",
+        "src/test/**",
+        "src/users/**",
+        "src/*.ts",
+        "test/app.e2e-spec.ts",
+        "test/auth.e2e-spec.ts",
+        "test/swagger.e2e-spec.ts"
+      ],
+      "linter": {
+        "rules": {
+          "recommended": false,
+          "a11y": "off",
+          "complexity": "off",
+          "correctness": "off",
+          "nursery": "off",
+          "performance": "off",
+          "security": "off",
+          "style": "off",
+          "suspicious": "off"
+        }
+      }
+    }
+  ]
+}

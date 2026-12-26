@@ -30,7 +30,7 @@ tests {
   test("is processing or ready", () => expect(["processing", "ready"]).to.include(res.body.status));
   if (res.body.status === "ready") {
     test("has duration and metadata", () => {
-      expect(res.body.durationSeconds).to.be.above(2);
+      expect(res.body.duration_seconds).to.be.above(2);
       expect(res.body.metadata.width).to.equal(320);
     });
   }

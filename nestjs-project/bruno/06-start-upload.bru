@@ -18,13 +18,13 @@ body:json {
   {
     "title": "Bruno sample",
     "filename": "sample.mp4",
-    "contentType": "video/mp4",
-    "sizeBytes": {{fixtureSize}}
+    "content_type": "video/mp4",
+    "size_bytes": {{fixtureSize}}
   }
 }
 
 script:post-response {
-  bru.setVar("publicId", res.body.publicId);
+  bru.setVar("publicId", res.body.public_id);
   bru.setVar("partUrl", res.body.upload.parts[0].url);
 }
 

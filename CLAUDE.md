@@ -53,7 +53,7 @@ Implemented in `nestjs-project/src/videos/`, `nestjs-project/src/storage/`, `nes
 
 - Status cycle: `draft` → `processing` → `ready` or `error`. Videos that are not `ready` answer `404` on public routes, and another user gets `404` on owner routes.
 - `publicId` is 11 random URL-safe characters, unique in the database.
-- The `video-worker` service consumes the `video-processing` queue, reads the file from storage with `ffprobe`/`ffmpeg`, stores a JPEG thumbnail and records duration and metadata. A file that is not a video ends in `error` at once; other failures are retried 3 times with exponential backoff.
+- The `video-worker` service consumes the `video-processing` queue, reads the file from storage with `ffprobe`/`ffmpeg`, stores a JPEG thumbnail and records duration and metadata. A file that is not a video ends in `error` at once; other processing errors get up to 3 attempts in total (the first run and 2 retries), with exponential backoff starting at 5 s, before the video ends in `error`.
 - Storage keys: `videos/{videoId}/original` and `videos/{videoId}/thumbnail.jpg`, in one private bucket.
 - Two storage addresses: `S3_ENDPOINT` between containers, `S3_PUBLIC_ENDPOINT` in the URLs handed to clients.
 

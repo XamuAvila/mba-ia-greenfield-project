@@ -17,6 +17,8 @@
         "noParameterProperties": "off",
         "noEnum": "off"
       },
+      // `void bootstrap()` is how the project marks a deliberately unawaited call.
+      "complexity": { "noVoid": "off" },
       // Pagination and collision retries are sequential on purpose.
       "performance": { "noAwaitInLoops": "off" }
     }

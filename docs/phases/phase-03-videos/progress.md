@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in progress
-**SIs:** 3/8 completed
+**SIs:** 4/8 completed
 
 ### SI-03.1 — Architecture lint
 - **Status:** completed
@@ -17,3 +17,8 @@
 - **Status:** completed
 - **Tests:** 5/5 passing (env.validation.integration-spec.ts)
 - **Observations:** `@nestjs/bullmq@12` is ESM-only, 11.x pinned. `video-worker` waits for `node_modules` installed from `nestjs-api`; it only starts consuming after SI-03.6 adds its entrypoint.
+
+### SI-03.4 — Video entity and migration
+- **Status:** completed
+- **Tests:** 5/5 video.entity.integration-spec.ts (seen failing first); full suite 151/151, e2e 52/52
+- **Observations:** the inverse relation on `Channel` required `Video` in the entity lists of earlier specs. Without `VideosModule` registering the entity the app exits at boot (`openapi-export` spec caught it).

@@ -21,6 +21,13 @@
   },
   "overrides": [
     {
+      "includes": ["**/*.spec.ts", "**/*-spec.ts"],
+      "javascript": {
+        "globals": ["describe", "it", "expect", "beforeAll", "afterAll", "beforeEach", "afterEach", "jest"]
+      },
+      "linter": { "rules": { "performance": { "useTopLevelRegex": "off" } } }
+    },
+    {
       "includes": [
         "src/auth/**",
         "src/channels/**",

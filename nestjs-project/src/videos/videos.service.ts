@@ -18,12 +18,17 @@ import { StorageService, type UploadedPart } from '../storage/storage.service';
 import type { CreateVideoDto } from './dto/create-video.dto';
 import type {
   CreatedVideoDto,
+  PublicVideoDto,
   UploadPartUrlDto,
   UploadProgressDto,
   VideoStateDto,
   VideoStatusDto,
 } from './dto/video-responses.dto';
-import { Video, VideoStatus } from './entities/video.entity';
+import {
+  Video,
+  type VideoMetadata,
+  VideoStatus,
+} from './entities/video.entity';
 import { generatePublicId } from './public-id.util';
 import {
   PART_SIZE_BYTES,
@@ -187,6 +192,44 @@ export class VideosService {
     };
   }
 
+  /** Public data of a video, only once it is ready. */
+  async getPublished(publicId: string): Promise<PublicVideoDto> {
+    const video = await this.findReady(publicId);
+    const url = this.videoUrl(publicId);
+    return {
+      public_id: video.public_id,
+      title: video.title,
+      duration_seconds: video.duration_seconds as number,
+      metadata: video.metadata as VideoMetadata,
+      created_at: video.created_at,
+      channel: {
+        nickname: video.channel.nickname,
+        name: video.channel.name,
+      },
+      url,
+      stream_url: `${url}/stream`,
+      download_url: `${url}/download`,
+      thumbnail_url: `${url}/thumbnail`,
+    };
+  }
+
+  async getStreamUrl(publicId: string): Promise<string> {
+    const video = await this.findReady(publicId);
+    return this.storage.presignDownload(video.storage_key);
+  }
+
+  async getDownloadUrl(publicId: string): Promise<string> {
+    const video = await this.findReady(publicId);
+    return this.storage.presignDownload(video.storage_key, {
+      filename: video.original_filename,
+    });
+  }
+
+  async getThumbnailUrl(publicId: string): Promise<string> {
+    const video = await this.findReady(publicId);
+    return this.storage.presignDownload(video.thumbnail_key as string);
+  }
+
   private async insertDraft(draft: Partial<Video>): Promise<string> {
     for (let attempt = 1; ; attempt += 1) {
       const publicId = generatePublicId();
@@ -249,6 +292,18 @@ export class VideosService {
     const video = await this.findOwned(userId, publicId);
     if (video.status !== VideoStatus.DRAFT) {
       throw new UploadNotPendingException();
+    }
+    return video;
+  }
+
+  /** Anything not ready is indistinguishable from absent. */
+  private async findReady(publicId: string): Promise<Video> {
+    const video = await this.videos.findOne({
+      where: { public_id: publicId, status: VideoStatus.READY },
+      relations: { channel: true },
+    });
+    if (!video) {
+      throw new VideoNotFoundException();
     }
     return video;
   }

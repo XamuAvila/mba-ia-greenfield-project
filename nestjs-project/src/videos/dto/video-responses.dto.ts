@@ -71,3 +71,43 @@ export class VideoStatusDto extends VideoStateDto {
   @ApiProperty()
   created_at: Date;
 }
+
+export class VideoChannelDto {
+  @ApiProperty()
+  nickname: string;
+
+  @ApiProperty()
+  name: string;
+}
+
+export class PublicVideoDto {
+  @ApiProperty({ example: 'q3Zr8Kp1_aM' })
+  public_id: string;
+
+  @ApiProperty()
+  title: string;
+
+  @ApiProperty()
+  duration_seconds: number;
+
+  @ApiProperty({ type: Object })
+  metadata: VideoMetadata;
+
+  @ApiProperty()
+  created_at: Date;
+
+  @ApiProperty({ type: VideoChannelDto })
+  channel: VideoChannelDto;
+
+  @ApiProperty({ description: 'Unique address of the video' })
+  url: string;
+
+  @ApiProperty()
+  stream_url: string;
+
+  @ApiProperty()
+  download_url: string;
+
+  @ApiProperty()
+  thumbnail_url: string;
+}

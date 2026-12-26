@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in progress
-**SIs:** 6/8 completed
+**SIs:** 7/8 completed
 
 ### SI-03.1 — Architecture lint
 - **Status:** completed
@@ -32,3 +32,8 @@
 - **Status:** completed
 - **Tests:** unit + integration 12/12 (processor, media service on real FFmpeg/MinIO); e2e 10/10 with the `video-worker` container consuming (seen failing first: videos stayed `processing`); full 179/179 and 62/62
 - **Observations:** FFmpeg reads the presigned URL, so no temporary 10GB file. `file:` protocol and playlist demuxers are blocked for uploaded input, and error messages drop the signed URL.
+
+### SI-03.7 — Public delivery: page data, stream, download, thumbnail
+- **Status:** completed
+- **Tests:** e2e 16/16 (5 of the 6 new ones seen failing first; the unknown-id one already answered 404 because the route did not exist); full 179/179 and 68/68
+- **Observations:** the range test reads the redirect target on MinIO and compares the bytes, not only the 206. No API code touches the file content.
